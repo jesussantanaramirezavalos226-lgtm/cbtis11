@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CBTIS 011: Caos y Leyendas del Plantel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="game-container">
+  <canvas id="three-canvas"></canvas>
+  <div id="floating-layer"></div>
+
+  <!-- QTE Critical Target Circle -->
+  <div id="qte-overlay" title="¡CLIC O TECLA Q PARA CRÍTICO!">
+    <div class="qte-ring-outer" id="qte-ring"></div>
+    <div class="qte-core"><span>¡CRÍTICO!</span><span style="font-size:0.6rem;">[CLICK / Q]</span></div>
+  </div>
+  <div id="photo-hint">📷 MODO FOTO — Presiona P para volver</div>
+
+  <!-- Cinematic Bars -->
+  <div id="cine-top" class="cine-bar"></div>
+  <div id="cine-bottom" class="cine-bar"></div>
+  <div id="cine-ui">
+    <div id="cine-title">CBTIS 011: CAOS Y LEYENDAS</div>
+    <div id="cine-sub-wrap">
+      <div id="cine-sub">Hermosillo, Sonora...</div>
+      <button id="btn-skip-cine">Saltar [Espacio]</button>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="left-hud">
+      <div class="indie-card">
+        <div class="zone-row">
+          <span>📍 <span id="hud-zone">Entrada Alfredo Eguiarte</span></span>
+          <span style="font-size:0.7rem;color:#4cc9f0;" id="hud-lvl">Nv.1</span>
+        </div>
+        <div class="bars-wrap">
+          <div class="bar-row"><span style="width:20px;">❤️</span><div class="bar-bg"><div id="hp-fill" class="bar-fill"></div></div></div>
+          <div class="bar-row"><span style="width:20px;">🛡️</span><div class="bar-bg"><div id="shield-fill" class="bar-fill"></div></div></div>
+          <div class="bar-row"><span style="width:20px;">⚡</span><div class="bar-bg"><div id="dash-fill" class="bar-fill"></div></div></div>
+        </div>
+        <div class="counters-row">
+          <span class="chip gold">💵 $<span id="hud-money">150</span></span>
+          <span class="chip">📦 <span id="hud-cargo">0</span></span>
+          <span class="chip">🥚 <span id="hud-eggs">0/9</span></span>
+          <span class="chip">🏀 <span id="hud-baskets">0</span></span>
+          <span class="chip">🏐 <span id="hud-volley">0</span></span>
+          <span class="chip" id="hud-pranks-chip" style="display:none;">🎭 <span id="hud-pranks">0/5</span></span>
+          <span class="chip power" id="hud-power-badge" style="display:none;">⚡ Súper Poder</span>
+          <span class="chip hell" id="hud-hell-badge" style="display:none;">🔥 Aura Infernal</span>
+          <span class="chip power" id="hud-chrono-badge" style="display:none;">⏳ Crono-Z</span>
+        </div>
+      </div>
+
+      <div class="indie-card" id="quest-card">
+        <div class="quest-head" id="quest-toggle">
+          <span>⭐ Misión Activa</span><span id="quest-arrow">▾</span>
+        </div>
+        <div id="quest-body">
+          <div id="quest-chapter" style="font-size:0.63rem;color:#ffadad;font-weight:900;letter-spacing:0.6px;margin-bottom:2px;">ACTO I • EL EXPEDIENTE GUINDA</div>
+          <div class="quest-title" id="quest-title">1. Investiga la Conspiración del 011</div>
+          <div id="quest-desc">Habla con Andrea, Karen, Izak o Roque Enroque en el patio, trafica tareas al Norte o reta al Bully.</div>
+          <div class="quest-dist" id="quest-dist">Objetivo a --m</div>
+        </div>
+      </div>
+
+      <div class="indie-card" id="music-pill">
+        <span>🎵 <span id="hud-track">Exploración Chill (Lo-Fi)</span></span>
+        <span style="font-size:0.65rem;color:#ffd166;" id="hud-rep">Rep: 0</span>
+      </div>
+    </div>
+
+    <div id="combo-pill">🔥 COMBO x<span id="combo-val">0</span></div>
+
+    <!-- Emergency Rescue Bar -->
+    <div id="emergency-hud">
+      <div style="display:flex;justify-content:space-between;font-family:'Fredoka',sans-serif;font-size:0.86rem;color:#ffd166;">
+        <span>🔥 ¡SABOTAJE EN LAB 102! RESCATA A TODOS</span>
+        <span id="em-timer">60.0s</span>
+      </div>
+      <div style="font-size:0.74rem;color:#fff;" id="em-status">Rescatados: 0 / 3 — Llévalos bajo el Gran Domo</div>
+    </div>
+
+    <!-- Prefecto Moto Moto Suspicion Bar -->
+    <div id="suspicion-bar-wrap">
+      <div style="display:flex;justify-content:space-between;font-size:0.74rem;font-weight:900;color:#ffd166;">
+        <span id="susp-icon">🚨 PREFECTO MOTO MOTO</span><span id="susp-pct">0%</span>
+      </div>
+      <div class="bar-bg"><div id="susp-fill"></div></div>
+    </div>
+
+    <!-- Operación Mochila HUD -->
+    <div id="backpack-op-hud">
+      <div style="display:flex;justify-content:space-between;font-family:'Fredoka',sans-serif;font-size:0.86rem;color:#4cc9f0;">
+        <span id="bp-op-title">🎒 OPERACIÓN MOCHILA — FILTRO DE REVISIÓN</span>
+        <span id="bp-op-timer">45.0s</span>
+      </div>
+      <div style="font-size:0.74rem;color:#f1f5f9;" id="bp-op-desc">Revisa las mochilas sospechosas en la fila (E) o cruza el arco sin que Moto Moto detecte contrabando.</div>
+    </div>
+
+    <!-- Carrera por la Paz HUD -->
+    <div id="race-hud">
+      <div style="display:flex;justify-content:space-between;font-family:'Fredoka',sans-serif;font-size:0.86rem;color:#ff4d8d;">
+        <span>🏁 CARRERA POR LA PAZ (AJOLOTE ROSA)</span>
+        <span id="race-timer">55.0s</span>
+      </div>
+      <div style="font-size:0.74rem;color:#ffd166;font-weight:800;" id="race-status">Aros cruzados: 0 / 10 — ¡Corre y salta por los aros rosas!</div>
+    </div>
+
+    <!-- Boss HUD -->
+    <div id="boss-hud">
+      <div class="boss-name">
+        <span id="boss-title">🥊 JEFE: EL BRAYAN DE 6TO</span>
+        <span id="boss-hp-txt">320 / 320</span>
+      </div>
+      <div class="boss-hp-bg"><div id="boss-hp-fill"></div></div>
+      <div style="font-size:0.66rem;color:#cbd5e1;text-align:center;">
+        <b>Click/F:</b> Combo 3 Golpes • <b>Q / Click Círculo:</b> CRÍTICO • <b>Shift:</b> Dash • <b>X/V/Z:</b> Poderes
+      </div>
+    </div>
+
+    <!-- Right HUD -->
+    <div id="right-hud">
+      <div class="btn-row">
+        <button class="hud-btn active" data-switch="0">F1 Jesús</button>
+        <button class="hud-btn" data-switch="1">F2 Alonso</button>
+        <button class="hud-btn" data-switch="2">F3 Frank</button>
+        <button class="hud-btn" data-switch="3">F4 Rudolf</button>
+      </div>
+      <div class="btn-row">
+        <button class="hud-btn" id="btn-shop" title="Tienda (B)">🛒 Tienda</button>
+        <button class="hud-btn" id="btn-journal" title="Bitácora de Historia y Misiones (J)">📖 Historia</button>
+        <button class="hud-btn" id="btn-weather" title="Cambiar Clima (T)">☀️ Soleado</button>
+        <button class="hud-btn" id="btn-cam" title="Cámara 3ra/1ra (C)">🎥 3ra</button>
+        <button class="hud-btn" id="btn-photo" title="Modo Foto (P)">📷</button>
+        <button class="hud-btn" id="btn-unstuck" title="Destrabar Personaje (R)">🧭</button>
+        <button class="hud-btn" id="btn-music" title="Audio">🔊</button>
+        <button class="hud-btn" id="btn-help" title="Controles (H)">❓</button>
+      </div>
+      <div id="minimap-box" title="Clic para expandir">
+        <canvas id="minimap-canvas" width="220" height="242"></canvas>
+        <span class="map-tag">RADAR</span>
+      </div>
+    </div>
+
+    <!-- Weapon Hotbar (1-5) -->
+    <div id="weapon-bar">
+      <div class="wep-slot selected" data-wep="0"><span class="wep-key">1</span><span class="wep-icon">👊</span><span class="wep-lbl">Puños</span></div>
+      <div class="wep-slot locked" data-wep="1"><span class="wep-key">2</span><span class="wep-icon">🏏</span><span class="wep-lbl">Bat</span></div>
+      <div class="wep-slot locked" data-wep="2"><span class="wep-key">3</span><span class="wep-icon">🪃</span><span class="wep-lbl">Resortera</span></div>
+      <div class="wep-slot locked" data-wep="3"><span class="wep-key">4</span><span class="wep-icon">🥤</span><span class="wep-lbl">SodaBoom</span></div>
+      <div class="wep-slot locked" data-wep="4"><span class="wep-key">5</span><span class="wep-icon">🔫</span><span class="wep-lbl">Blaster</span></div>
+    </div>
+
+    <div id="zone-banner">Gran Domo Central</div>
+    <div id="toast">¡Notificación!</div>
+
+    <div id="interact-prompt">
+      <span class="key-pill">E</span>
+      <span id="prompt-text">Interactuar</span>
+    </div>
+
+    <div id="dialogue-box">
+      <div id="dlg-portrait"><canvas id="dlg-portrait-canvas" width="96" height="96"></canvas></div>
+      <div id="dlg-content">
+        <div id="dlg-speaker">
+          <span id="dlg-name">Jesús</span>
+          <span id="dlg-role">El Papi God</span>
+        </div>
+        <div id="dlg-text"></div>
+        <div id="dlg-choices"></div>
+      </div>
+    </div>
+
+    <div id="touch-controls">
+      <div id="joystick-zone"><div id="joystick-knob"></div></div>
+      <div id="mobile-btns">
+        <button class="mob-btn" id="mob-atk" style="background:rgba(230,57,70,0.92);">⚔️<br>F</button>
+        <button class="mob-btn" id="mob-ray" style="background:rgba(76,201,240,0.9);color:#13111c;">⚡<br>RAYO X</button>
+        <button class="mob-btn" id="mob-emote" style="background:rgba(255,77,141,0.9);">🤗<br>G</button>
+        <button class="mob-btn" id="mob-dash" style="background:rgba(6,214,160,0.9);color:#13111c;">💨<br>SHIFT</button>
+        <button class="mob-btn" id="mob-act">💬<br>E</button>
+        <button class="mob-btn" id="mob-jump" style="background:rgba(255,209,102,0.94);color:#13111c;">⬆️<br>SALTO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop & Contraband Modal -->
+  <div id="shop-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>🛒 Tienda del Plantel & Mercado Negro</h3>
+      <p style="font-size:0.78rem;color:#cbd5e1;margin-bottom:10px;">
+        Dinero: <b style="color:#ffd166;">$<span id="shop-money">150</span></b>
+        <span id="shop-discount" style="color:#06d6a0;margin-left:8px;"></span>
+      </p>
+      <div id="shop-list"></div>
+      <div style="text-align:right;margin-top:10px;">
+        <button class="choice-btn accent" id="btn-close-shop">Cerrar (B)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Story & Mission Journal Modal (J) -->
+  <div id="journal-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>📖 La Crónica del CBTIS 011 — Historia y Misiones</h3>
+      <p style="font-size:0.76rem;color:#cbd5e1;margin-bottom:10px;">
+        Sigue la trama de <b>El Expediente Guinda</b> junto a Andrea, Karen, Izak, Roque Enroque y la banda:
+      </p>
+      <div id="journal-list"></div>
+      <div style="text-align:right;margin-top:10px;">
+        <button class="choice-btn accent" id="btn-close-journal">Cerrar (J)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>🎮 Controles — CBTIS 011: Caos y Leyendas</h3>
+      <div style="font-size:0.8rem;line-height:1.6;color:#e2e8f0;">
+        <p><b>WASD / Flechas:</b> Moverse • <b>Espacio:</b> Doble Salto con voltereta (Mantén para Volar con Súper Poder)</p>
+        <p><b>Shift:</b> Dash con invulnerabilidad • <b>F1–F4:</b> Cambiar entre Jesús, Alonso, Frank y Rudolf</p>
+        <p><b>Click Izq / F:</b> Combo 3 golpes o disparar • <b>1–5 / Rueda:</b> Cambiar arma</p>
+        <p><b>Click en Círculo / Q:</b> Golpe Crítico QTE • <b>X:</b> Rayo Láser • <b>V:</b> Onda Infernal • <b>Z:</b> Crono-Congelación</p>
+        <p><b>E:</b> Hablar / Traficar / Revisar Mochilas / Rematar Voleibol / Tirar Canasta • <b>G:</b> Emote / Abrazo Rudolf</p>
+        <p><b>J:</b> Bitácora de Historia • <b>B:</b> Tienda • <b>T:</b> 5 Climas • <b>C:</b> Cámara 3ra/1ra • <b>P:</b> Modo Foto • <b>R:</b> Destrabar</p>
+        <p>📖 <b>Trama Principal:</b> Habla con <b>Andrea</b>, <b>Karen</b>, <b>Izak</b> y <b>Roque Enroque</b> para descubrir quién robó el Expediente Maestro del plantel.</p>
+      </div>
+      <div style="text-align:right;margin-top:12px;">
+        <button class="choice-btn accent" id="btn-close-help">¡Listo!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ending Modal -->
+  <div id="ending-modal" class="modal-overlay">
+    <div class="modal-box ending-card">
+      <div class="ending-badge" id="end-badge">FINAL DESBLOQUEADO</div>
+      <h3 id="end-title" style="font-size:1.55rem;">Leyendas del CBTIS 011</h3>
+      <p id="end-desc" style="font-size:0.86rem;color:#e2e8f0;line-height:1.52;margin:10px 0 14px;"></p>
+      <div id="end-stats" style="background:rgba(255,255,255,0.06);border-radius:14px;padding:12px;font-size:0.78rem;margin-bottom:14px;text-align:left;line-height:1.6;"></div>
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+        <button class="choice-btn accent" id="btn-end-continue">Seguir Jugando</button>
+        <button class="choice-btn" id="btn-end-replay">Reiniciar Todo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="start-modal">
+    <div class="badge-indie">Hermosillo, Sonora • Edición Escuela Real & Trama Completa</div>
+    <h1 class="title-legend">CBTIS 011: CAOS Y LEYENDAS</h1>
+    <p class="subtitle-legend">Campus realista con áreas verdes, Dirección, Biblioteca, Cafetería, Voleibol 2v2 con Bush e Isy, el Inframundo, Operación Mochila y la trama con Andrea, Karen, Izak y Roque Enroque</p>
+    <div class="char-grid">
+      <div class="char-card selected" data-char="0">
+        <div class="portrait-wrap"><canvas data-pchar="0" width="96" height="96"></canvas></div>
+        <div class="char-name">Jesús</div>
+        <div class="char-tag">✨ El Papi God</div>
+        <div class="char-desc">Sudadera gris carbón, aura dorada, conoce todos los secretos y gana +20% reputación.</div>
+      </div>
+      <div class="char-card" data-char="1">
+        <div class="portrait-wrap"><canvas data-pchar="1" width="96" height="96"></canvas></div>
+        <div class="char-name">Alonso</div>
+        <div class="char-tag">💻 PC Gamer & Escoliosis</div>
+        <div class="char-desc">Capucha negra, lentes y postura gamer. +30% ganancias en tráfico y duelo personal contra Shimuur.</div>
+      </div>
+      <div class="char-card" data-char="2">
+        <div class="portrait-wrap"><canvas data-pchar="2" width="96" height="96"></canvas></div>
+        <div class="char-name">Frank</div>
+        <div class="char-tag">🎮 Chill & Play 5</div>
+        <div class="char-desc">Polo rojo CBTIS 011, le cae bien a todos. 25% desc. en tienda y Moto Moto tarda más en detectarlo.</div>
+      </div>
+      <div class="char-card" data-char="3">
+        <div class="portrait-wrap"><canvas data-pchar="3" width="96" height="96"></canvas></div>
+        <div class="char-name">Rudolf</div>
+        <div class="char-tag">👀 Contactos & Abrazos</div>
+        <div class="char-desc">Conoce a toda la prepa, abraza raro con G y detecta vendedores ocultos y travesuras en el radar.</div>
+      </div>
+    </div>
+    <button class="start-btn" id="btn-start-game">▶ Entrar al CBTIS 011</button>
+    <div class="controls-mini">
+      <b>WASD</b> Mover • <b>Espacio</b> Doble Salto/Volar • <b>Shift</b> Dash • <b>Click/F</b> Combo 3 Golpes • <b>Q</b> Crítico QTE • <b>X/V/Z</b> Poderes • <b>J</b> Historia • <b>F1-F4</b> Banda
+    </div>
+  </div>
+</div>
+
+<!-- Carga modular en orden de dependencias -->
+<script src="js/audio.js"></script>
+<script src="js/mapa.js"></script>
+<script src="js/personajes.js"></script>
+<script src="js/cinematicas.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
